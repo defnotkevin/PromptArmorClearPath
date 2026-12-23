@@ -1,0 +1,30 @@
+[
+  {
+    "code": "FED-01",
+    "keyword": "as low as",
+    "policy": "Qualify advertised rates with eligibility details and applicable annual percentage rate.",
+    "suggestion": "Show conditions alongside the rate.",
+    "severity": "Medium",
+    "scope": "Federal",
+    "product": "All",
+    "channel": "All",
+    "start": "2020-01-01",
+    "end": "",
+    "enabled": true,
+    "version": 1
+  },
+  {
+    "code": "FED-02",
+    "keyword": "",
+    "policy": "Prequalification must be distinguished from final approval.",
+    "suggestion": "Clarify that a final lending decision is separate.",
+    "severity": "High",
+    "scope": "Federal",
+    "product": "Mortgage prequalification",
+    "channel": "All",
+    "start": "2020-01-01",
+    "end": "",
+    "enabled": true,
+    "version": 1
+  }
+]

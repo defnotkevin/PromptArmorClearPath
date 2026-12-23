@@ -1,8 +1,14 @@
 .venv/
 .env*
+*.env*
 __pycache__/
 *.db*
 *.log
 node_modules/
 .DS_Store
 .deploy/
+
+!.env.example
+.next/
+out/
+*.tsbuildinfo

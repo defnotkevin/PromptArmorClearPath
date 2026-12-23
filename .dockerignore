@@ -1,5 +1,6 @@
 .venv/
 .env*
+*.env*
 __pycache__/
 *.db*
 *.log
@@ -7,3 +8,14 @@ node_modules/
 .DS_Store
 .deploy/
 .git
+
+.next/
+out/
+*.tsbuildinfo
+
+**/node_modules
+**/.next
+**/out
+**/__pycache__
+**/*.env*
+**/*.tsbuildinfo

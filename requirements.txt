@@ -9,3 +9,4 @@ openai
 pypdfium2
 pillow
 httpx
+alembic

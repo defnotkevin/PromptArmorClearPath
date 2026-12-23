@@ -6,7 +6,7 @@ ClearPath is a fictional lender. This take-home replaces an email and spreadshee
 
 ## Three-minute walkthrough
 
-Use the credentials provided privately for the hosted demo. No OpenAI account is required.
+Use the credentials provided privately for the hosted demo. Select **Reviewer** for reviewer or manager, and **Submitter** for marketing or affiliate. No OpenAI account is required.
 
 1. Sign in as **reviewer**. Open **Summer rate drop**. Compare the highlighted claims with CP-101 and CP-102. Expand the evidence, edit a suggested revision and accept it. Select text in the copy and click **Comment** to add an anchored note.
 2. Choose **Changes requested**, enter an explanation, and preview the submitter's feedback. Internal notes remain private. Confirm the decision.
@@ -16,26 +16,30 @@ Use the credentials provided privately for the hosted demo. No OpenAI account is
 
 The queue supports search, filters, saved views, column selection, drag ordering and resizing. The plus in the table header adds columns. Click a metric to filter the queue. Preferences are per user and browser. The hosted workspace is shared, so sample cases may already have been reviewed. Create a fresh submission if needed.
 
+## Project layout
+
+- [Next.js and TypeScript frontend](frontend/) with React components for both portals
+- [FastAPI backend](backend/app/) with [tests](backend/tests/) and [Alembic](backend/alembic/)
+- [Simulated knowledge bank](knowledge_bank/)
+- [Architecture](docs/architecture.md) · [Security](docs/security.md) · [Assumptions](docs/assumptions.md)
+
 ## Local setup
 
-Python 3.11 or 3.12 is recommended.
+For a containerized app with PostgreSQL, run `docker compose up --build` and open [localhost:8000](http://127.0.0.1:8000). Compose reads optional values from an ignored root .env. See [.env.example](.env.example). Keep local services bound to loopback.
+
+For a native installation use Python 3.11 or 3.12 and Node 22. Run from the repository root.
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m unittest -v
-uvicorn app:app --host 127.0.0.1 --port 8000
+python -m unittest discover -s backend/tests -v
+npm --prefix frontend ci
+npm --prefix frontend run build
+uvicorn backend.app.main:app --host 127.0.0.1 --port 8137
 ```
 
-Open [localhost](http://127.0.0.1:8000). Local mode uses SQLite and a passwordless account selector. Never expose local mode to the public internet. Local uploads live in .deploy/uploads. To test a disposable Docker instance instead, run
-
-```sh
-docker build -t clearpath .
-docker run --rm -p 127.0.0.1:8000:8000 clearpath
-```
-
-The static client uses browser JavaScript, CSS, Inter, Lucide and jsdiff. Vendored assets and licenses are in static/vendor. No frontend build or CDN is required.
+Open [localhost:8137](http://127.0.0.1:8137). This serves the built Next.js export and API together. During UI development run `npm --prefix frontend run dev` in a second terminal and use port 3000. The development server proxies /api to port 8137. Local mode defaults to SQLite and browser demo accounts. Set COGNITO_CLIENT_ID and AWS_DEFAULT_REGION in .env before starting the API to authenticate against the configured user pool. This does not connect a local process to hosted RDS or S3.
 
 ## Screening
 
@@ -75,5 +79,5 @@ For an existing stack, use only the build and publish steps. Replace the stack n
 
 This is a demonstration with four preset identities and simulated policies. Names, emails and organization types come from the selected identity. Files must be selected again when resuming an intake draft. Comments attach to an exact version or a whole file. Revision responses are version-level. Activity is in-app only. Analytics include seed data and do not establish a measured improvement over Excel.
 
-Before handling customer data, add malware quarantine and isolated document parsing, TLS on the CloudFront-to-origin hop (currently HTTP), restricted database roles, schema migrations, stronger session revocation and explicit AI budgets. Enforce audit retention independently of the app database. Replace sample policies with legal-team approved sources and run accuracy and load tests. The current worker shares one service with the API and uploads are not automatically purged after abandoned requests.
+Before handling customer data, add malware quarantine and isolated document parsing, TLS on the CloudFront-to-origin hop (currently HTTP), restricted database roles, a migration deployment gate, stronger session revocation and explicit AI budgets. Enforce audit retention independently of the app database. Replace sample policies with legal-team approved sources and run accuracy and load tests. The current worker shares one service with the API and uploads are not automatically purged after abandoned requests.
 
