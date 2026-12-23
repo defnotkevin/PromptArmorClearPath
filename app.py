@@ -129,7 +129,7 @@ def readfile(key):
     )
 
 
-def startscan(c, s, v):
+def startscan(c, s, v, live=False):
     run = add(
         c,
         runs,
@@ -138,11 +138,12 @@ def startscan(c, s, v):
             version_id=v["id"],
             at=now(),
             state="Queued",
+            live=live,
             rules=[r for r in rows(c, rules) if applicable(r, v)],
             findings=[],
         ),
     )
-    s.update(run=run["id"], processing="Queued", risk="Unassessed")
+    s.update(run=run["id"], processing="Queued", risk="Unassessed", findings=0)
     save(c, subs, s)
 
 
@@ -155,7 +156,7 @@ def finish(c, r, s, findings, status):
     r.update(state=status, findings=findings, ended=now(), risk=risk)
     save(c, runs, r)
     if s["run"] == r["id"]:
-        s.update(processing=status, risk=risk)
+        s.update(processing=status, risk=risk, findings=len(findings))
         save(c, subs, s)
         log(c, None, "Screening • " + status, s)
 
@@ -186,7 +187,9 @@ def work():
                 files = rows(c, attachments, version_id=v["id"])
             found = deterministic(v, r["rules"])
             status = "Keywords only • AI key missing"
-            if os.getenv("OPENAI_API_KEY"):
+            if not r.get("live"):
+                status = "Keywords only • manual check"
+            elif os.getenv("OPENAI_API_KEY"):
                 try:
                     images = {
                         f"File {i+1} page {p+1}": readfile(a["blob"] + "-" + str(p))
@@ -240,7 +243,7 @@ def newversion(c, s, data, files):
     )
     for i, f in enumerate(files):
         add(c, attachments, {**f, "id": uid(), "position": i, "version_id": v["id"]})
-    startscan(c, s, v)
+    startscan(c, s, v, data.get("live", False))
     return v
 
 
@@ -270,7 +273,12 @@ def seed(c):
         )
     for r in seed_rules():
         add(c, rules, r)
-    people = rows(c, users)
+    people = sorted(
+        rows(c, users),
+        key=lambda p: ["reviewer", "manager", "marketing", "affiliate"].index(
+            p["login"]
+        ),
+    )
     for i, (title, copy) in enumerate(
         [
             (
@@ -308,7 +316,11 @@ def seed(c):
             ),
         ]
     ):
-        owner = people[2 + i % 2]
+        owner = next(
+            p
+            for p in people
+            if p["login"] == ("marketing" if i % 2 == 0 else "affiliate")
+        )
         camp = add(c, campaigns, dict(id=uid(), name=title, owner=owner["id"]))
         s = add(
             c,
@@ -485,8 +497,23 @@ def state(u=U):
         items = rows(c, subs, **({} if staff(u) else {"submitter_id": u["id"]}))
         for s in items:
             s["priority"] = priority(s)
+            s["waiting"] = (
+                round(
+                    (
+                        datetime.now(timezone.utc) - datetime.fromisoformat(s["queued"])
+                    ).total_seconds()
+                    / 3600,
+                    1,
+                )
+                if s["status"] not in ["Approved", "Changes requested"]
+                else 0
+            )
+            s.setdefault("findings", 0)
         return dict(
             me=u,
+            intakeDraft=next(
+                iter(rows(c, drafts, author_id=u["id"], id="form-" + u["id"])), {}
+            ).get("payload"),
             people=[
                 p
                 for p in rows(c, users)
@@ -513,15 +540,28 @@ def state(u=U):
         )
 
 
+@app.post("/form-draft")
+def form_draft(b: dict, u=U):
+    check(len(json.dumps(b)) < 150000, "Draft too long", 422)
+    key = "form-" + u["id"]
+    with engine.begin() as c:
+        c.execute(drafts.delete().where(drafts.c.id == key))
+        if b:
+            add(c, drafts, dict(id=key, author_id=u["id"], payload=b))
+    return True
+
+
 class Content(BaseModel):
-    copy: str = Field(max_length=20000)
+    copy_text: str = Field(alias="copy", max_length=20000)
     product: str
     channels: list[str]
     states: list[str]
     launch: date
+    live: bool = False
     context: str = Field(default="", max_length=2000)
     title: str = Field(default="", max_length=120)
     end: str = ""
+    response: str = Field(default="", max_length=2000)
 
 
 def valid(x):
@@ -547,6 +587,7 @@ def submit(payload: str = Form(), files: list[UploadFile] = File(default=[]), u=
     valid(x)
     with engine.begin() as c:
         owner = get(c, users, b["submitter_id"])
+        check(not staff(owner), "Select a marketing or affiliate submitter", 422)
         check(staff(u) or owner == u)
         contact = get(c, users, b["contact_id"])
         check(contact["org"] == "ClearPath")
@@ -621,8 +662,10 @@ def submit(payload: str = Form(), files: list[UploadFile] = File(default=[]), u=
                 )
             )
         check(sum(a["pages"] for a in fileset) <= 12, "Maximum 12 total pages", 422)
-        check(x.copy.strip() or fileset, "Add copy or files", 422)
-        newversion(c, s, x.model_dump(mode="json"), fileset)
+        check(x.copy_text.strip() or fileset, "Add copy or files", 422)
+        newversion(c, s, x.model_dump(mode="json", by_alias=True), fileset)
+        if not b.get("id"):
+            c.execute(drafts.delete().where(drafts.c.id == "form-" + u["id"]))
         log(c, u, "Submitted version " + str(s["number"]), s)
         return s
 
@@ -678,6 +721,7 @@ class Note(BaseModel):
     file: str = ""
     private: bool = False
     required: bool = False
+    finding: str = ""
 
 
 class Review(BaseModel):
@@ -688,6 +732,7 @@ class Review(BaseModel):
     comments: list[Note]
     actions: dict[str, str]
     manual: bool = False
+    proposed: str = "Changes requested"
 
 
 @app.post("/review/{id}")
@@ -721,6 +766,12 @@ def review(id: str, b: Review, u=U):
                 )
         key = u["id"] + b.version
         c.execute(drafts.delete().where(drafts.c.id == key))
+        if b.decision == "Approved":
+            check(
+                not any(a == "Accepted" for a in b.actions.values()),
+                "Resolve accepted findings before approval",
+                422,
+            )
         record = dict(
             **b.model_dump(),
             version_id=b.version,
@@ -800,7 +851,7 @@ def action(id: str, b: dict, u=U):
             log(c, u, "Assigned to " + p["name"], s)
         else:
             check(s["processing"] != "Queued", "Already scanning", 409)
-            startscan(c, s, get(c, versions, s["version"]))
+            startscan(c, s, get(c, versions, s["version"]), b.get("live") is True)
             log(c, u, "New scan requested", s)
         return s
 
@@ -831,6 +882,11 @@ def rule(b: Rule, u=U):
         and b.severity in levels[1:]
     )
     with engine.begin() as c:
+        check(
+            not b.end or b.end >= b.start.isoformat(),
+            "Expiration before effective date",
+            422,
+        )
         if b.id:
             old = get(c, rules, b.id, True)
             check(

@@ -74,24 +74,34 @@ elif cmd in ("publish", "key"):
     if cmd == "publish":
         uri = out["RegistryURI"]
         tag = uri + ":release-" + str(int(time.time()))
-        config = str(tmp.absolute() / "docker")
-
-        def run(*args, **kwargs):
-            subprocess.run(["docker", *args], check=True, **kwargs)
+        import tempfile
 
         auth = boto3.client("ecr").get_authorization_token()["authorizationData"][0]
-        run(
-            "--config",
-            config,
-            "login",
-            "--username",
-            "AWS",
-            "--password-stdin",
-            uri.split("/")[0],
-            input=base64.b64decode(auth["authorizationToken"]).split(b":", 1)[1],
-        )
-        run("tag", "clearpath", tag)
-        run("--config", config, "push", tag)
+        with tempfile.TemporaryDirectory() as config:
+            path = pathlib.Path(config) / "config.json"
+            path.write_text(
+                json.dumps(
+                    {"auths": {uri.split("/")[0]: {"auth": auth["authorizationToken"]}}}
+                )
+            )
+            path.chmod(0o600)
+            host = (
+                os.getenv("DOCKER_HOST")
+                or subprocess.check_output(
+                    [
+                        "docker",
+                        "context",
+                        "inspect",
+                        "--format",
+                        "{{.Endpoints.docker.Host}}",
+                    ],
+                    text=True,
+                ).strip()
+            )
+            subprocess.run(["docker", "tag", "clearpath", tag], check=True)
+            subprocess.run(
+                ["docker", "--config", config, "--host", host, "push", tag], check=True
+            )
         updates["Image"] = tag
     prev = [
         dict(ParameterKey=k, UsePreviousValue=True)
@@ -105,6 +115,7 @@ elif cmd in ("publish", "key"):
         Parameters=prev + params(**updates),
     )
     if cmd == "key":
+        cf.get_waiter("stack_update_complete").wait(StackName=stack)
         ecs = boto3.client("ecs")
         cluster = out["ClusterName"]
         for svc in ecs.list_services(cluster=cluster)["serviceArns"]:
