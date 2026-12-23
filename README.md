@@ -6,6 +6,10 @@ ClearPath brings marketing submissions, compliance reviews and approvals into on
 
 **Use fictional data only.** The sample policies illustrate a review process and do not represent legal advice.
 
+## Notes and Logic
+
+![Handwritten ClearPath planning notes covering submission intake, compliance screening and the review dashboard](ClearPathNotesAndLogic.png)
+
 ## User flow
 
 ![Submitters send a version for screening. Evaluators inspect findings, request a revision, approve the version or escalate to a manager.](docs/journey.svg)
