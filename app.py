@@ -1,4 +1,21 @@
-from processing import *
+from processing import (
+    uid,
+    now,
+    states,
+    products,
+    channels,
+    levels,
+    seed_rules,
+    applicable,
+    priority,
+    analyze,
+    deterministic,
+    render,
+)
+from datetime import date, datetime, timezone
+from typing import Literal
+from pydantic import BaseModel, Field
+import os, threading, json
 import boto3, jwt, hashlib, time, secrets, logging
 from pathlib import Path
 import sqlalchemy as db
@@ -16,7 +33,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
 from datetime import timedelta
-from pydantic import ValidationError
+
 
 cloud = bool(os.getenv("POOL"))
 if not cloud and Path(".env").exists():
@@ -116,7 +133,7 @@ def putfile(key, raw):
     if cloud:
         s3.put_object(Bucket=os.environ["BUCKET"], Key="uploads/" + key, Body=raw)
     else:
-        path = Path(".deploy/uploads")
+        path = Path(os.getenv("UPLOADS", ".deploy/uploads"))
         path.mkdir(parents=True, exist_ok=True)
         (path / key).write_bytes(raw)
 
@@ -125,7 +142,7 @@ def readfile(key):
     return (
         s3.get_object(Bucket=os.environ["BUCKET"], Key="uploads/" + key)["Body"].read()
         if cloud
-        else (Path(".deploy/uploads") / key).read_bytes()
+        else (Path(os.getenv("UPLOADS", ".deploy/uploads")) / key).read_bytes()
     )
 
 
@@ -491,6 +508,23 @@ def logout(response: Response):
     response.delete_cookie("cp")
 
 
+def metrics(c):
+    decisions = rows(c, reviews)
+    actions = [v for r in decisions for v in r["actions"].values()]
+    dismissed = sum(x.startswith("Dismiss: ") for x in actions)
+    accepted = actions.count("Accepted")
+    rule_counts = {}
+    for scan in rows(c, runs):
+        for finding in scan["findings"]:
+            key = finding["code"]
+            rule_counts[key] = rule_counts.get(key, 0) + 1
+    return dict(
+        accepted=accepted,
+        dismissed=dismissed,
+        common=sorted(rule_counts.items(), key=lambda t: -t[1])[:6],
+    )
+
+
 @app.get("/state")
 def state(u=U):
     with engine.begin() as c:
@@ -510,6 +544,7 @@ def state(u=U):
             )
             s.setdefault("findings", 0)
         return dict(
+            metrics=metrics(c) if staff(u) else {},
             me=u,
             intakeDraft=next(
                 iter(rows(c, drafts, author_id=u["id"], id="form-" + u["id"])), {}

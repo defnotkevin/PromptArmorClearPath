@@ -707,6 +707,8 @@ function analytics() {
       ).length,
     ],
     ["Revision rounds", items.reduce((n, s) => n + s.number - 1, 0)],
+    ["Findings accepted", D.metrics.accepted],
+    ["Findings dismissed", D.metrics.dismissed],
   ]
     .map(([t, n]) => `<div class="panel">${t}<h1>${n}</h1></div>`)
     .join("")}</div><div class="panel"><h3>Open workload</h3>${[
@@ -719,7 +721,9 @@ function analytics() {
       let n = items.filter((s) => s.reviewer === id && pending(s)).length;
       return `<p>${esc(person(id))} · ${n}</p><progress value="${n}" max="${items.length || 1}"></progress>`;
     })
-    .join("")}<p>Includes sample submissions.</p></div>`;
+    .join(
+      "",
+    )}<h3>Most frequent findings</h3>${D.metrics.common.map(([code, n]) => `<p>${esc(code)} · ${n} across all scans</p>`).join("")}<p>Includes sample submissions.</p></div>`;
 }
 function getDraft() {
   return {
@@ -1099,6 +1103,7 @@ document.addEventListener("submit", async (e) => {
   e.submitter.disabled = true;
   try {
     let s = await api("submit", body);
+    pg = 0;
     modal.close();
     page = "Dashboard";
     filter = "All requests";
