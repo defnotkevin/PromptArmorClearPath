@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 934" width="1080" height="934" role="img"><title>ClearPath cloud infrastructure and release process</title><rect width="1080" height="934" rx="18" fill="#f8fafc"/>
+<text x="32" y="43" fill="#122940" font-family="Arial, Helvetica, sans-serif" font-size="26" font-weight="700" text-anchor="start">AWS infrastructure and external services</text>
+<text x="1046" y="41" fill="#086e63" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" text-anchor="end">CLEARPATH   /   03</text>
+<rect x="32" y="70" width="296" height="84" rx="12" fill="#edf2f6" stroke="#466078" stroke-opacity=".27" stroke-width="1.5"/>
+<text x="180.0" y="107.0" fill="#466078" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" text-anchor="middle">Browser</text>
+<text x="180.0" y="133.0" fill="#122940" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" text-anchor="middle">Next.js and React</text>
+<rect x="392" y="70" width="296" height="84" rx="12" fill="#e9f1ff" stroke="#295aa2" stroke-opacity=".27" stroke-width="1.5"/>
+<text x="540.0" y="107.0" fill="#295aa2" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" text-anchor="middle">Amazon CloudFront</text>
+<text x="540.0" y="133.0" fill="#122940" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" text-anchor="middle">HTTPS distribution</text>
+<rect x="752" y="70" width="296" height="84" rx="12" fill="#e9f1ff" stroke="#295aa2" stroke-opacity=".27" stroke-width="1.5"/>
+<text x="900.0" y="107.0" fill="#295aa2" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" text-anchor="middle">Application Load Balancer</text>
+<text x="900.0" y="133.0" fill="#122940" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" text-anchor="middle">Origin rule and target group</text>
+<polyline points="328,112 392,112" fill="none" stroke="#466078" stroke-width="2.6" stroke-linejoin="round"/>
+<path d="M392 112 l-10 -5 l0 10 Z" fill="#466078"/>
+<polyline points="688,112 752,112" fill="none" stroke="#466078" stroke-width="2.6" stroke-linejoin="round"/>
+<path d="M752 112 l-10 -5 l0 10 Z" fill="#466078"/>
+<text x="360" y="98" fill="#466078" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle">HTTPS</text>
+<text x="720" y="98" fill="#466078" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle">HTTP</text>
+<rect x="32" y="196" width="1016" height="342" rx="14" fill="#f0f5fc" stroke="#295aa2" stroke-opacity=".27" stroke-width="1.5"/>
+<text x="52" y="230" fill="#295aa2" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700" text-anchor="start">VPC   /   TWO AVAILABILITY ZONES</text>
+<polyline points="900,154 900,215 753,215 753,252" fill="none" stroke="#295aa2" stroke-width="2.6" stroke-linejoin="round"/>
+<path d="M753 252 l5 -10 l-10 0 Z" fill="#295aa2"/>
+<text x="925" y="188" fill="#295aa2" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" text-anchor="start">8000</text>
+<rect x="56" y="252" width="968" height="92" rx="12" fill="#122940" stroke="#122940" stroke-opacity=".27" stroke-width="1.5"/>
+<text x="540" y="289" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="23" font-weight="700" text-anchor="middle">Amazon ECS on Fargate   /   ARM64 Docker task</text>
+<text x="540" y="321" fill="#dbe9f9" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" text-anchor="middle">FastAPI serves the Next.js export and runs the scan worker in a public subnet.</text>
+<polyline points="289,344 289,386" fill="none" stroke="#295aa2" stroke-width="2.6" stroke-linejoin="round"/>
+<path d="M289 386 l5 -10 l-10 0 Z" fill="#295aa2"/>
+<text x="304" y="371" fill="#295aa2" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" text-anchor="start">TLS on port 5432</text>
+<rect x="56" y="386" width="466" height="84" rx="12" fill="#f0ebfa" stroke="#65449b" stroke-opacity=".27" stroke-width="1.5"/>
+<text x="289.0" y="423.0" fill="#65449b" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" text-anchor="middle">Amazon RDS for PostgreSQL</text>
+<text x="289.0" y="449.0" fill="#122940" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" text-anchor="middle">Private subnets · Versions, jobs, rules and audit</text>
+<rect x="558" y="386" width="466" height="84" rx="12" fill="#edf2f6" stroke="#466078" stroke-opacity=".27" stroke-width="1.5"/>
+<text x="791.0" y="423.0" fill="#466078" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" text-anchor="middle">Internet gateway and route table</text>
+<text x="791.0" y="449.0" fill="#122940" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" text-anchor="middle">Public subnet access to external services</text>
+<polyline points="791,344 791,386" fill="none" stroke="#466078" stroke-width="2.6" stroke-linejoin="round"/>
+<path d="M791 386 l5 -10 l-10 0 Z" fill="#466078"/>
+<text x="540" y="511" fill="#466078" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" text-anchor="middle">Security groups restrict traffic to the load balancer, application task and database.</text>
+<text x="32" y="577" fill="#466078" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700" text-anchor="start">TASK CONNECTIONS</text>
+<rect x="32" y="593" width="328" height="84" rx="12" fill="#e1f6f0" stroke="#086e63" stroke-opacity=".27" stroke-width="1.5"/>
+<text x="196.0" y="630.0" fill="#086e63" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" text-anchor="middle">Cognito ↔ API</text>
+<text x="196.0" y="656.0" fill="#122940" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" text-anchor="middle">User pool and app client</text>
+<rect x="376" y="593" width="328" height="84" rx="12" fill="#e1f6f0" stroke="#086e63" stroke-opacity=".27" stroke-width="1.5"/>
+<text x="540.0" y="630.0" fill="#086e63" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" text-anchor="middle">S3 ↔ API and worker</text>
+<text x="540.0" y="656.0" fill="#122940" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" text-anchor="middle">Private files and previews</text>
+<rect x="720" y="593" width="328" height="84" rx="12" fill="#f0ebfa" stroke="#65449b" stroke-opacity=".27" stroke-width="1.5"/>
+<text x="884.0" y="630.0" fill="#65449b" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" text-anchor="middle">Worker ↔ OpenAI API</text>
+<text x="884.0" y="656.0" fill="#122940" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" text-anchor="middle">Optional external AI service</text>
+<rect x="32" y="687" width="328" height="84" rx="12" fill="#fff2d8" stroke="#90560f" stroke-opacity=".27" stroke-width="1.5"/>
+<text x="196.0" y="724.0" fill="#90560f" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" text-anchor="middle">Secrets Manager → ECS</text>
+<text x="196.0" y="750.0" fill="#122940" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" text-anchor="middle">Database, session and AI keys</text>
+<rect x="376" y="687" width="328" height="84" rx="12" fill="#fff2d8" stroke="#90560f" stroke-opacity=".27" stroke-width="1.5"/>
+<text x="540.0" y="724.0" fill="#90560f" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" text-anchor="middle">IAM → ECS</text>
+<text x="540.0" y="750.0" fill="#122940" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" text-anchor="middle">Execution and task roles</text>
+<rect x="720" y="687" width="328" height="84" rx="12" fill="#e9f1ff" stroke="#295aa2" stroke-opacity=".27" stroke-width="1.5"/>
+<text x="884.0" y="724.0" fill="#295aa2" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" text-anchor="middle">ECS → CloudWatch Logs</text>
+<text x="884.0" y="750.0" fill="#122940" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" text-anchor="middle">Application logs</text>
+<text x="32" y="810" fill="#466078" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700" text-anchor="start">RELEASE PROCESS</text>
+<text x="1046" y="810" fill="#466078" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="end">CloudFormation provisions the AWS stack</text>
+<rect x="32" y="827" width="224" height="82" rx="12" fill="#e9f1ff" stroke="#295aa2" stroke-opacity=".27" stroke-width="1.5"/>
+<text x="144.0" y="863.0" fill="#295aa2" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" text-anchor="middle">Source bundle</text>
+<text x="144.0" y="889.0" fill="#122940" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" text-anchor="middle">Staged in S3</text>
+<polyline points="256,868 296,868" fill="none" stroke="#466078" stroke-width="2.6" stroke-linejoin="round"/>
+<path d="M296 868 l-10 -5 l0 10 Z" fill="#466078"/>
+<rect x="296" y="827" width="224" height="82" rx="12" fill="#e9f1ff" stroke="#295aa2" stroke-opacity=".27" stroke-width="1.5"/>
+<text x="408.0" y="863.0" fill="#295aa2" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" text-anchor="middle">AWS CodeBuild</text>
+<text x="408.0" y="889.0" fill="#122940" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" text-anchor="middle">Temporary build</text>
+<polyline points="520,868 560,868" fill="none" stroke="#466078" stroke-width="2.6" stroke-linejoin="round"/>
+<path d="M560 868 l-10 -5 l0 10 Z" fill="#466078"/>
+<rect x="560" y="827" width="224" height="82" rx="12" fill="#e9f1ff" stroke="#295aa2" stroke-opacity=".27" stroke-width="1.5"/>
+<text x="672.0" y="863.0" fill="#295aa2" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" text-anchor="middle">Amazon ECR</text>
+<text x="672.0" y="889.0" fill="#122940" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" text-anchor="middle">Docker image</text>
+<polyline points="784,868 824,868" fill="none" stroke="#466078" stroke-width="2.6" stroke-linejoin="round"/>
+<path d="M824 868 l-10 -5 l0 10 Z" fill="#466078"/>
+<rect x="824" y="827" width="224" height="82" rx="12" fill="#e9f1ff" stroke="#295aa2" stroke-opacity=".27" stroke-width="1.5"/>
+<text x="936.0" y="863.0" fill="#295aa2" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" text-anchor="middle">ECS service</text>
+<text x="936.0" y="889.0" fill="#122940" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" text-anchor="middle">Task rollout</text>
+</svg>

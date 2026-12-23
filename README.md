@@ -1,83 +1,133 @@
-# ClearPath · Marketing compliance
+# ClearPath Financial
 
-[Open the AWS demo](https://dg2t58ye1bfgj.cloudfront.net) · [Source](https://github.com/defnotkevin/PromptArmorClearPath)
+ClearPath brings marketing submissions, compliance reviews and approvals into one workspace. Marketing teams and affiliates submit campaign materials. Reviewers check claims against simulated policies, request revisions and approve a specific version.
 
-ClearPath is a fictional lender. This take-home replaces an email and spreadsheet review queue with one versioned workspace shared by marketing, affiliates and compliance. All policies, people and sample campaigns are fictional. Use **synthetic material only**.
+[Open the hosted application](https://dg2t58ye1bfgj.cloudfront.net) · [View the source](https://github.com/defnotkevin/PromptArmorClearPath)
 
-## Three-minute walkthrough
+**Use fictional data only.** The sample policies illustrate a review process and do not represent legal advice.
 
-Use the credentials provided privately for the hosted demo. Select **Reviewer** for reviewer or manager, and **Submitter** for marketing or affiliate. No OpenAI account is required.
+## User flow
 
-1. Sign in as **reviewer**. Open **Summer rate drop**. Compare the highlighted claims with CP-101 and CP-102. Expand the evidence, edit a suggested revision and accept it. Select text in the copy and click **Comment** to add an anchored note.
-2. Choose **Changes requested**, enter an explanation, and preview the submitter's feedback. Internal notes remain private. Confirm the decision.
-3. Sign out and sign in as **marketing**. Open **Revisions**, select the same campaign and choose **Create revision**. Replace the unsupported claims, respond to the reviewer, and resubmit. Keep **Use live AI** off for deterministic copy screening.
-4. Return as **reviewer**, open **Resubmissions**, and expand **Changes since v1**. Check the files and copy manually, explain any dismissed findings, and approve the revised version. The version selector preserves the earlier copy and review.
-5. As **manager**, edit a policy or its pipe-separated keyword list in **Knowledge bank**. Run a new scan on an open request to apply the edits. Past scans retain their original policy snapshot. The **affiliate** account sees only its own submissions.
+![Submitters send a version for screening. Evaluators inspect findings, request a revision, approve the version or escalate to a manager.](docs/journey.svg)
 
-The queue supports search, filters, saved views, column selection, drag ordering and resizing. The plus in the table header adds columns. Click a metric to filter the queue. Preferences are per user and browser. The hosted workspace is shared, so sample cases may already have been reviewed. Create a fresh submission if needed.
+## Frontend and backend functions
 
-## Project layout
+![React components call FastAPI routes for authentication, submission, review and policy management. A background worker screens each version.](docs/functions.svg)
 
-- [Next.js and TypeScript frontend](frontend/) with React components for both portals
-- [FastAPI backend](backend/app/) with [tests](backend/tests/) and [Alembic](backend/alembic/)
-- [Simulated knowledge bank](knowledge_bank/)
-- [Architecture](docs/architecture.md) · [Security](docs/security.md) · [Assumptions](docs/assumptions.md)
+## AWS architecture
 
-## Local setup
+![CloudFront sends traffic through an Application Load Balancer to ECS on Fargate. The application uses Cognito, RDS, S3, Secrets Manager, IAM, CloudWatch and optional OpenAI analysis.](docs/cloud.svg)
 
-For a containerized app with PostgreSQL, run `docker compose up --build` and open [localhost:8000](http://127.0.0.1:8000). Compose reads optional values from an ignored root .env. See [.env.example](.env.example). Keep local services bound to loopback.
+## Requirements
 
-For a native installation use Python 3.11 or 3.12 and Node 22. Run from the repository root.
+Choose one local setup. Both options work without an AWS account or an OpenAI key.
+
+* **Docker Compose** requires Docker Desktop or Docker Engine with the Compose plugin. Start Docker and make sure port 8000 is available. The containers include PostgreSQL, Python and Node.js.
+* **Native development** requires Python 3.11 or 3.12, the virtualenv command, Node.js 22 and npm. Make sure port 8137 is available. This option uses SQLite. The optional frontend development server uses port 3000.
+
+The commands below use Bash or Zsh. Install Git to clone the repository, or download and extract the source from GitHub.
+
+## Set Up
+
+### 1. Open the project
+
+If you already have the project, open a terminal in the folder containing the Dockerfile and README. Otherwise, run these commands.
 
 ```sh
-python3 -m venv .venv
+git clone https://github.com/defnotkevin/PromptArmorClearPath.git
+cd PromptArmorClearPath
+```
+
+For the simplest local demo, leave `.env` absent. If you already have one, keep it private. A configured `COGNITO_CLIENT_ID` enables Cognito and replaces the local account selector with a password prompt.
+
+### 2. Start the application
+
+#### Option A · Docker Compose
+
+Run both commands from the project root. The first build downloads the application dependencies.
+
+```sh
+docker compose build
+docker compose up
+```
+
+Open [ClearPath on port 8000](http://127.0.0.1:8000) once the API reports that startup is complete. Compose starts PostgreSQL and the application. The application creates its tables and loads sample records on the first run.
+
+Press **Ctrl C** to stop the services. Run `docker compose up` to restart them. Run `docker compose build` again after changing application code or dependencies. Named volumes preserve the database and uploaded files.
+
+#### Option B · Native development
+
+Use a supported Python installation for your virtual environment. From the project root, install Python dependencies, build the Next.js frontend and start FastAPI.
+
+```sh
+virtualenv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m unittest discover -s backend/tests -v
-npm --prefix frontend ci
-npm --prefix frontend run build
-uvicorn backend.app.main:app --host 127.0.0.1 --port 8137
+xargs pip install < requirements.txt
+cd frontend
+npm ci
+npm run build
+cd ..
+UVICORN_PORT=8137 uvicorn backend.app.main:app
 ```
 
-Open [localhost:8137](http://127.0.0.1:8137). This serves the built Next.js export and API together. During UI development run `npm --prefix frontend run dev` in a second terminal and use port 3000. The development server proxies /api to port 8137. Local mode defaults to SQLite and browser demo accounts. Set COGNITO_CLIENT_ID and AWS_DEFAULT_REGION in .env before starting the API to authenticate against the configured user pool. This does not connect a local process to hosted RDS or S3.
+Open [ClearPath on port 8137](http://127.0.0.1:8137). FastAPI serves the frontend from `frontend/out`. The local database is `clearpath.db` and uploaded files are stored in `.deploy/uploads`.
 
-## Screening
-
-The default path runs case-insensitive phrase checks against marketing copy. PDF pages and images get previews and require manual inspection in this mode. Configure OPENAI_API_KEY in an ignored .env file or the process environment, restart, and enable **Use live AI** on an individual submission or rescan. For local Docker use `--env-file .env`. The default model is gpt-4.1-mini. A live scan makes two model requests and may incur API charges.
-
-- The worker selects active rules by product, launch date, channel and jurisdiction. The demo includes generic simulated rules for each state and DC. They do not represent actual legal coverage.
-- PDFium renders PDF pages to images. The vision model sees normalized image pixels and copy directly. No OCR pipeline, URL crawling or landing-page processing is used. Supported formats are PNG, JPEG and PDF. Limits include 8 MB per file, 5 files, 8 pages per PDF, 12 pages total and a 20 MB request budget.
-- Tool access is limited to one zero-argument lookup of the selected policy snapshot. Unknown tools or parameters fail closed. There is no model-accessible write, file, shell, approval or network tool. The second request returns structured findings. The server checks codes, source labels and verbatim copy quotes. Reviewers must verify visual quotes. Suspect citations or unreadable content mark the analysis incomplete.
-- Keywords can flag negations and benign copy. Reviewers can dismiss false positives with reasons. A missing key or failed scan keeps keyword results and requires manual confirmation before approval. A reviewer must explain every formal decision. Only people can approve.
-- Priority uses 40 points for launch proximity over 21 days, 30 for risk, 20 for waiting up to 72 hours and 10 for a resubmission. The score is a transparent scheduling heuristic. Submitters have no priority override. Open work sorts before closed work by default.
-
-## Architecture and operations
-
-FastAPI serves the UI and authenticated API from one container. PostgreSQL holds linked UUID records for users, campaigns, submissions, versions, attachments, runs, reviews, drafts, policies and audit events. Versioned payloads and nested findings are JSON. The worker claims queued scans with row locks and recovers stale jobs. Each decision references a version and run. Server-side checks guard assignments, stale decisions, file access and visibility. The application exposes no edit endpoint for published versions or audit events.
-
-CloudFront → Application Load Balancer → ECS Fargate (ARM64) → private RDS PostgreSQL and private S3. Cognito verifies hosted users. Secrets Manager supplies runtime secrets. ECR stores images and CloudWatch stores application logs. The deployment uses a dedicated VPC and CloudFormation in us-east-1. The ALB requires a CloudFront origin header.
-
-For a **new** deployment, choose an authenticated AWS profile with permission to create these services. This creates billable resources. Set a unique STACK environment variable for a separate instance.
+For automatic frontend updates, keep FastAPI running and open another terminal in the project root.
 
 ```sh
-export AWS_PROFILE=your-profile AWS_DEFAULT_REGION=us-east-1
-aws sts get-caller-identity
-python deploy.py create
-aws cloudformation wait stack-create-complete --stack-name clearpath-review
-python deploy.py users
-docker build --platform linux/arm64 -t clearpath .
-python deploy.py publish
-aws cloudformation wait stack-update-complete --stack-name clearpath-review
-python deploy.py status
+cd frontend
+npm run dev
 ```
 
-For an existing stack, use only the build and publish steps. Replace the stack name in waiter commands if overridden. Generated passwords are written once to .deploy/accounts.txt. Keep this file private. After adding a new API key to .env, use `python deploy.py key` to update the secret and roll the running service.
+Open [Next.js on port 3000](http://localhost:3000). The development server forwards API requests to port 8137. After changing the production frontend, run `npm run build` in `frontend` and restart FastAPI from the project root.
 
-**Cost control** · End the demo by exporting any data needed, emptying only the stack's Files bucket, then deleting its CloudFormation stack. Review retained RDS snapshots and Secrets Manager recovery periods. Deletion removes application data.
+### 3. Verify the installation
 
-## Limits and production follow-up
+Open the health endpoint for [Docker](http://127.0.0.1:8000/health) or [native development](http://127.0.0.1:8137/health). With local demo accounts enabled, the expected response is
 
-This is a demonstration with four preset identities and simulated policies. Names, emails and organization types come from the selected identity. Files must be selected again when resuming an intake draft. Comments attach to an exact version or a whole file. Revision responses are version-level. Activity is in-app only. Analytics include seed data and do not establish a measured improvement over Excel.
+```json
+{"ok":true,"local":true}
+```
 
-Before handling customer data, add malware quarantine and isolated document parsing, TLS on the CloudFront-to-origin hop (currently HTTP), restricted database roles, a migration deployment gate, stronger session revocation and explicit AI budgets. Enforce audit retention independently of the app database. Replace sample policies with legal-team approved sources and run accuracy and load tests. The current worker shares one service with the API and uploads are not automatically purged after abandoned requests.
+When Cognito is enabled, `local` is `false`. Use the credentials provided privately for the hosted demo. Keep passwordless local mode accessible only on your computer.
 
+### 4. Sign in and review a campaign
+
+1. Select **Reviewer** and sign in as `reviewer`. Open **Summer rate drop** and inspect the highlighted claims. Expand the policy evidence and select text to add a comment.
+2. Choose **Changes requested**, explain the issue and preview the feedback. Confirm the decision. Internal notes stay private.
+3. Sign out. Select **Submitter** and sign in as `marketing`. Open **Revisions**, choose the campaign and select **Create revision**. Edit the copy, respond to the reviewer and submit the new version.
+4. Return as `reviewer`. Open **Resubmissions** and expand **Changes since v1**. Verify the copy and files, explain any dismissals and approve the revised version when appropriate. The version selector retains the earlier review.
+5. To explore the other roles, use `affiliate` in the Submitter portal to see only that account’s submissions. Use `manager` in the Reviewer portal to edit policies and keywords in **Knowledge bank**. Rescan an open request to apply the changes.
+
+The hosted workspace is shared. If someone has already reviewed the sample, create a new campaign as `marketing` and submit copy containing “guaranteed approval” or “zero fees”.
+
+### Optional configuration
+
+See [.env.example](.env.example) for the supported settings. To enable optional services, copy this file only if you do not already have a root `.env`.
+
+```sh
+cp .env.example .env
+```
+
+* **OpenAI**. Set `OPENAI_API_KEY` in `.env` and select **Use live AI** on a submission or rescan. Live analysis sends copy and rendered pages to OpenAI and may incur charges. Leave it off to use keyword checks and inspect files manually.
+* **Cognito**. Set `COGNITO_CLIENT_ID` and `AWS_DEFAULT_REGION` for a compatible user pool. The authenticated username must match a provisioned application user. Local storage remains local.
+* **Restart**. After editing `.env`, restart FastAPI or run `docker compose down` followed by `docker compose up`. Keep credentials out of Git and frontend code. The hosted service reads secrets from AWS Secrets Manager.
+
+## Screening and approvals
+
+The worker selects policies by product, launch date, channel and jurisdiction. It snapshots the selected rules for each scan. The knowledge bank contains simulated internal and federal policies and examples for all 50 states and Washington, DC.
+
+The queue gives up to 40 points for launch proximity, 30 for risk, 20 for time waiting and 10 for a resubmission. Submitters cannot override the priority. Reviewers can search, filter, resize and reorder columns, and save views in their browser.
+
+The application accepts PNG, JPEG and PDF files. Each submission supports up to five files, 8 MB per file, eight pages per PDF and twelve pages total. Keep the entire request under 20 MB. Select files again when resuming a saved draft.
+
+Live analysis uses direct vision on rendered pages. The model can request one policy lookup and cannot approve submissions or change records. Reviewers verify visual evidence and explain dismissals. An incomplete scan requires manual confirmation before approval.
+
+## Project resources
+
+* [Frontend](frontend/) and [backend](backend/app/)
+* [Tests](backend/tests/) and [database migrations](backend/alembic/)
+* [Knowledge bank](knowledge_bank/) and [assumptions](docs/assumptions.md)
+* [Architecture](docs/architecture.md), [security](docs/security.md) and [AWS deployment](docs/aws.md)
+
+The demonstration uses sample data and shared accounts. Analytics include sample decisions. Before handling real customer data, review the security limitations, replace simulated rules with approved sources and validate the service under load.
