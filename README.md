@@ -2,7 +2,7 @@
 
 ClearPath brings marketing submissions, compliance reviews and approvals into one workspace. Marketing teams and affiliates submit campaign materials. Reviewers check claims against simulated policies, request revisions and approve a specific version.
 
-[Open the hosted application](https://dg2t58ye1bfgj.cloudfront.net) · [View the source](https://github.com/defnotkevin/PromptArmorClearPath)
+[Open the hosted application](https://dg2t58ye1bfgj.cloudfront.net)
 
 **Use fictional data only.** The sample policies illustrate a review process and do not represent legal advice.
 
