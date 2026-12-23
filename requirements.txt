@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+sqlalchemy
+psycopg[binary]
+python-multipart
+pyjwt[crypto]
+boto3
+openai
+pypdfium2
+pillow
+httpx
